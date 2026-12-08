@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy Birthday</title>
+<meta name="claude:search" content="An interactive birthday greeting page. The visitor taps candles on a cake to blow them out, then a birthday letter appears with falling hearts. Deep plum background with pink and gold.">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:#2b1038;color:#fff3f7;font-family:Nunito,sans-serif;text-align:center;padding:40px 20px;overflow-x:hidden}
+h1{font:400 clamp(2.2rem,9vw,4rem)/1.5 Pacifico,cursive;color:#ff9fc0}
+#hint{margin-top:8px;font-size:1.1rem}
+.cake{width:260px;margin:90px auto 30px;position:relative}
+.candles{position:absolute;bottom:100%;left:0;right:0;display:flex;justify-content:space-evenly}
+.candle{width:44px;height:80px;border:0;background:none;cursor:pointer;position:relative}
+.candle::before{content:"";position:absolute;bottom:0;left:16px;width:12px;height:50px;border-radius:3px;background:repeating-linear-gradient(45deg,#ffd36e 0 6px,#fff 6px 12px)}
+.candle::after{content:"";position:absolute;bottom:54px;left:14px;width:16px;height:24px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#ffb02e;box-shadow:0 0 22px 8px #ffb02e88;animation:flame .5s infinite alternate}
+.candle.out::after{display:none}
+@keyframes flame{to{transform:scale(.85,1.12) rotate(3deg)}}
+.top{height:60px;margin:0 30px;background:#ff9fc0;border-radius:14px 14px 0 0;border-bottom:10px dotted #fff3f7}
+.base{height:85px;background:#e0608f;border-radius:14px 14px 4px 4px;border-top:14px solid #fff3f7}
+#letter{display:none;max-width:520px;margin:0 auto;background:#fff3f7;color:#4a1d3f;padding:30px 24px;border-radius:18px;line-height:1.8;font-size:1.1rem}
+#letter.show{display:block;animation:up .8s}
+@keyframes up{from{opacity:0;transform:translateY(30px)}}
+#from{margin-top:16px;font-family:Pacifico,cursive}
+.heart{position:fixed;top:-40px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.heart{display:none}}
+body{
+  background:linear-gradient(-45deg,#6a11cb,#d6246e,#c2410c,#0f766e,#1d4ed8) fixed;
+  background-size:400% 400%;
+  animation:bg 14s ease infinite;
+}
+h1{color:#fff;text-shadow:0 3px 12px #0007}
+@keyframes bg{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+.btn{position:relative;overflow:hidden;margin-top:20px;padding:15px 34px;border:2px solid #fff;border-radius:50px;background:linear-gradient(90deg,#ff4e88,#ff8a3d);color:#fff;font:700 1.1rem Nunito,sans-serif;text-shadow:0 1px 4px #0006;box-shadow:0 8px 24px #ff4e8888;cursor:pointer;animation:pulse 1.4s ease-in-out infinite}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:35%;height:100%;background:#fff6;transform:skewX(-25deg);animation:shine 2.5s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes shine{60%,100%{left:130%}}
+#giftPage{position:fixed;inset:0;z-index:10;overflow:auto;padding:60px 20px;background:linear-gradient(160deg,#1d4ed8,#6a11cb,#d6246e);display:none}
+#giftPage.open{display:block;animation:zoom .6s}
+#box{display:block;margin:40px auto 20px;border:0;background:none;font-size:7rem;cursor:pointer}
+#giftText{font-size:1.3rem;line-height:1.8;margin-bottom:20px}
+@keyframes zoom{from{opacity:0;transform:scale(.6)}}
+#choices{display:flex;flex-direction:column;align-items:center;margin-bottom:20px}
+#choices[hidden]{display:none}
+#popup{position:fixed;inset:0;background:#000a;display:none;padding:20px;overflow:auto}
+#popup.open{display:flex}
+.card{margin:auto;width:100%;max-width:380px;padding:18px;border-radius:20px;background:#fff;color:#4a1d3f;animation:zoom .4s}
+.card img{width:100%;height:240px;object-fit:cover;border-radius:12px}
+.heart{z-index:30;color:#ffe066;font-weight:700;text-shadow:0 1px 4px #000a}
+.congrats{color:#d6246e;margin-bottom:12px}
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p id="hint">Make a wish, then tap each candle to blow it out 🕯️</p>
+<div class="cake">
+  <div class="candles">
+    <button class="candle" aria-label="Blow out candle 1"></button>
+    <button class="candle" aria-label="Blow out candle 2"></button>
+    <button class="candle" aria-label="Blow out candle 3"></button>
+  </div>
+  <div class="top"></div>
+  <div class="base"></div>
+</div>
+<div id="letter"><p id="wish"></p><p id="from"></p><button class="btn" id="openGift">🎁 Open your gift</button></div>
+
+<div id="giftPage">
+  <h1>A gift for you</h1>
+  <button id="box" aria-label="Open the box">🎁</button>
+  <p id="giftText">Tap the box</p>
+  <div id="choices" hidden></div>
+  <div id="popup">
+    <div class="card">
+      <h2 class="congrats">🎉 Congratulations! 🎉</h2>
+      <img id="popImg" alt="">
+      <h2 id="popTitle"></h2>
+      <p id="popText"></p>
+      <button class="btn" id="close">Close</button>
+      <button class="btn" id="send">💌 Send my choice</button>
+    </div>
+  </div>
+  <button class="btn" id="back">Back</button>
+</div>
+
+
+<script>
+// ===== Methana wenas karanna =====
+const herName = "My Love";
+const yourName = "Yours forever";
+const wish = "Happy birthday! You make my ordinary days feel special. I hope this year brings you everything you wish for, and I hope I get to be beside you for all of it. I love you so much. ❤️";
+// =================================
+
+document.getElementById("title").textContent = "Happy Birthday, " + herName;
+document.getElementById("wish").textContent = wish;
+document.getElementById("from").textContent = yourName;
+
+const candles = document.querySelectorAll(".candle");
+candles.forEach(c => c.addEventListener("click", () => {
+  c.classList.add("out");
+  if (document.querySelectorAll(".candle.out").length === candles.length) celebrate();
+}));
+
+let done = false;
+function celebrate() {
+  if (done) return;
+  done = true;
+  document.getElementById("hint").textContent = "Yay! May your wish come true ✨";
+  const letter = document.getElementById("letter");
+  letter.classList.add("show");
+  letter.scrollIntoView({ behavior: "smooth" });
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const h = document.createElement("span");
+      h.className = "heart";
+      h.textContent = ["💖", "🎉", "🌸", "✨"][i % 4];
+      h.style.left = Math.random() * 95 + "vw";
+      h.style.fontSize = 16 + Math.random() * 20 + "px";
+      h.style.animationDuration = 3 + Math.random() * 3 + "s";
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 6500);
+    }, i * 80);
+  }
+}
+
+const song = new Audio("song.mp3");
+song.loop = true;
+const gift = document.createElement("button");
+gift.textContent = "🎁 Tap to open your surprise";
+gift.style.cssText = "position:fixed;inset:0;width:100%;border:0;background:linear-gradient(135deg,#6a11cb,#d6246e,#c2410c);color:#fff;font:700 1.4rem Nunito,sans-serif;cursor:pointer;z-index:20";
+gift.onclick = () => { song.play().catch(() => {}); gift.remove(); };
+document.body.appendChild(gift);
+// Browser eka ida dunnoth, open karapu gaman play wei
+song.play().then(() => gift.remove()).catch(() => {});
+
+const giftPage = document.getElementById("giftPage");
+document.getElementById("openGift").onclick = () => giftPage.classList.add("open");
+document.getElementById("back").onclick = () => giftPage.classList.remove("open");
+// ===== Gift choices 3 =====
+const choices = [
+  { name: "Couple day out", img: "couple.jpg", icon: "💑", text: "A whole day for just the two of us ❤️" },
+  { name: "Shopping", img: "shopping.jpg", icon: "🛍️", text: "Pick what you love, my treat 💕" },
+  { name: "One day trip", img: "trip.jpg", icon: "🚗", text: "Let's go somewhere beautiful together 🌴" }
+];
+const el = id => document.getElementById(id);
+el("box").onclick = () => {
+  el("box").textContent = "💝";
+  el("giftText").textContent = "Choose your gift";
+  el("choices").hidden = false;
+};
+choices.forEach(c => {
+  const btn = document.createElement("button");
+  btn.className = "btn";
+  btn.textContent = c.icon + " " + c.name;
+  btn.onclick = () => {
+    el("popImg").hidden = false;
+    el("popImg").src = c.img;
+    el("popImg").alt = c.name;
+    el("popTitle").textContent = c.icon + " " + c.name;
+    el("popText").textContent = c.text;
+    el("popup").classList.add("open");
+    rain();
+  };
+  el("choices").appendChild(btn);
+});
+function rain() {
+  for (let i = 0; i < 50; i++) {
+    setTimeout(() => {
+      const h = document.createElement("span");
+      h.className = "heart";
+      h.textContent = i % 5 === 0 ? "Congratulations!" : ["🎉", "🎊", "💖", "✨"][i % 4];
+      h.style.left = Math.random() * 70 + "vw";
+      h.style.animationDuration = 3 + Math.random() * 2 + "s";
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 5500);
+    }, i * 80);
+  }
+}
+el("popImg").onerror = () => el("popImg").hidden = true;
+el("close").onclick = () => el("popup").classList.remove("open");
+const myNumber = "+94 75 644 9482"; // oyage WhatsApp number eka
+
+el("send").onclick = () => {
+  const msg = "Mama thorapu gift eka: " + el("popTitle").textContent + " ❤️";
+  window.open("https://wa.me/" + myNumber + "?text=" + encodeURIComponent(msg), "_blank");
+};
+</script>
+</body>
+</html>
